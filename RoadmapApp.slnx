@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="Roadmaps.Core.csproj" />
+  <Project Path="Roadmaps.Core.Tests/Roadmaps.Core.Tests.csproj" />
+</Solution>
