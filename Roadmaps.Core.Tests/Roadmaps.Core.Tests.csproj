@@ -4,10 +4,25 @@
         <TargetFramework>net11.0</TargetFramework>
         <ImplicitUsings>enable</ImplicitUsings>
         <Nullable>enable</Nullable>
+        <OutputType>Exe</OutputType>
+        <IsPackable>false</IsPackable>
     </PropertyGroup>
 
     <ItemGroup>
       <ProjectReference Include="..\Roadmaps.Core.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
+      <PackageReference Include="xunit.runner.visualstudio" Version="4.0.2">
+        <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+        <PrivateAssets>all</PrivateAssets>
+      </PackageReference>
+      <PackageReference Include="xunit.v3" Version="4.0.4" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <None Update="TestData/**" CopyToOutputDirectory="PreserveNewest" />
     </ItemGroup>
 
 </Project>
