@@ -1,4 +1,7 @@
 <Solution>
-  <Project Path="Roadmaps.Core.csproj" />
+  <Project Path="src/Roadmaps.Core/Roadmaps.Core.csproj" />
+  <Folder Name="/src/">
+    <Project Path="src/Roadmaps.App/Roadmaps.App.csproj" />
+  </Folder>
   <Project Path="Roadmaps.Core.Tests/Roadmaps.Core.Tests.csproj" />
 </Solution>

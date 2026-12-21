@@ -4,8 +4,6 @@
         <TargetFramework>net11.0</TargetFramework>
         <ImplicitUsings>enable</ImplicitUsings>
         <Nullable>enable</Nullable>
-        <!-- Este proyecto esta en la raiz: evita compilar tambien los archivos de Tests -->
-        <DefaultItemExcludes>$(DefaultItemExcludes);Roadmaps.Core.Tests/**</DefaultItemExcludes>
     </PropertyGroup>
 
 </Project>

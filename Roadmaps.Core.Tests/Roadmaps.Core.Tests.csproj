@@ -9,7 +9,7 @@
     </PropertyGroup>
 
     <ItemGroup>
-      <ProjectReference Include="..\Roadmaps.Core.csproj" />
+      <ProjectReference Include="..\src\Roadmaps.Core\Roadmaps.Core.csproj" />
     </ItemGroup>
 
     <ItemGroup>
