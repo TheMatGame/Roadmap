@@ -1,0 +1,531 @@
+{
+  "id": "roadmap-app",
+  "title": "App de roadmaps",
+  "description": "Aplicación de escritorio para importar roadmaps de proyectos personales en JSON y verlos como un mapa: una línea con un punto por tarea, agrupada por fases de colores. Permite marcar progreso, añadir notas y crear, editar y reordenar tareas.",
+  "phases": [
+    {
+      "id": "p0",
+      "title": "Modelo y formato",
+      "description": "Definir el modelo de datos de un roadmap, leerlo y guardarlo en JSON, y validarlo. Todavía no hay interfaz: todo se comprueba con tests.",
+      "expectedOutcome": "Una solución .NET bien organizada, el modelo tipado, serialización fiable (lo que se guarda es exactamente lo que se cargó) y una validación que protege al resto de la app de archivos rotos.",
+      "keyConcepts": "Soluciones y proyectos .NET\nrecords y enums en C#\nTipos anulables (nullable reference types)\nSystem.Text.Json\nRecorrido de grafos y detección de ciclos\nTests con xUnit",
+      "decisions": "Enums guardados como texto en el JSON (\"todo\", \"feat\"...) y no como números. Motivo: El JSON sigue siendo legible y lo puedo generar yo sin conocer los valores internos. Alternativas: Números: más compacto, pero ilegible y frágil si cambia el orden del enum.\nLa validación devuelve una lista de errores en lugar de lanzar una excepción en el primero. Motivo: Al importar un archivo roto conviene ver todos los problemas de una vez. Alternativas: Lanzar en el primer error: más simple, pero obliga a corregir de uno en uno.",
+      "constrains": "Roadmaps.Core no referencia Avalonia ni ningún paquete de interfaz\nNullable activado en todos los proyectos y sin avisos de compilación\nNingún catch vacío",
+      "risks": "Diseñar el modelo de más: limítate a los campos del formato v2, sin anticipar funcionalidades",
+      "notes": "",
+      "status": "",
+      "tasks": [
+        {
+          "id": "p0-t1",
+          "title": "chore: solución .NET con proyectos Core y Tests",
+          "description": "Dejar la estructura y la integración continua listas antes de escribir lógica",
+          "accepatanceCriteria": "dotnet build y dotnet test pasan en local\nEl workflow pasa en GitHub",
+          "dependsOn": "",
+          "resources": "dotnet new (documentación): https://learn.microsoft.com/dotnet/core/tools/dotnet-new\nDirectory.Build.props: https://learn.microsoft.com/visualstudio/msbuild/customize-by-directory",
+          "notes": "",
+          "status": "todo",
+          "type": "chore"
+        },
+        {
+          "id": "p0-t2",
+          "title": "feat: modelo Roadmap, Phase y RoadmapTask",
+          "description": "Es la base sobre la que se construye todo lo demás",
+          "accepatanceCriteria": "El modelo cubre todos los campos del formato v2\nEl progreso de una fase sin tareas es 0, no una división por cero",
+          "dependsOn": "p0-t1",
+          "resources": "Nullable reference types: https://learn.microsoft.com/dotnet/csharp/nullable-references",
+          "notes": "",
+          "status": "todo",
+          "type": "feat"
+        },
+        {
+          "id": "p0-t3",
+          "title": "feat: cargar y guardar roadmaps con System.Text.Json",
+          "description": "Leer los archivos que genero y guardar los cambios de la app",
+          "accepatanceCriteria": "Cargar y volver a guardar un ejemplo completo produce un JSON equivalente\nUn JSON mal formado da un error legible, no una excepción genérica",
+          "dependsOn": "p0-t2",
+          "resources": "System.Text.Json: personalizar nombres y enums: https://learn.microsoft.com/dotnet/standard/serialization/system-text-json/customize-properties",
+          "notes": "",
+          "status": "todo",
+          "type": "feat"
+        },
+        {
+          "id": "p0-t4",
+          "title": "feat: validación de ids, dependencias y ciclos",
+          "description": "Proteger al resto de la app de archivos incoherentes",
+          "accepatanceCriteria": "Cada regla tiene su mensaje y señala dónde está el problema (p. ej. phases[1].tasks[3].dependsOn)\nUn roadmap correcto devuelve cero errores",
+          "dependsOn": "p0-t3",
+          "resources": "Detección de ciclos con DFS: https://en.wikipedia.org/wiki/Topological_sorting#Depth-first_search",
+          "notes": "",
+          "status": "todo",
+          "type": "feat"
+        },
+        {
+          "id": "p0-t5",
+          "title": "feat: grafo de tareas y orden lineal",
+          "description": "El mapa necesita las tareas en orden y saber si forman una línea",
+          "accepatanceCriteria": "Una cadena se ordena correctamente aunque las tareas estén desordenadas en el JSON\nUna ramificación hace que IsLinear sea falso",
+          "dependsOn": "p0-t4",
+          "resources": "",
+          "notes": "",
+          "status": "todo",
+          "type": "feat"
+        },
+        {
+          "id": "p0-t6",
+          "title": "docs: especificación del formato y roadmaps de ejemplo",
+          "description": "Tener el formato documentado y ejemplos fijos para tests y pruebas manuales",
+          "accepatanceCriteria": "Los ejemplos válidos pasan el validador y el inválido falla con los errores esperados",
+          "dependsOn": "p0-t5",
+          "resources": "",
+          "notes": "",
+          "status": "todo",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "p1",
+      "title": "Ventana y biblioteca",
+      "description": "Crear la aplicación Avalonia con su estilo minimalista, la carpeta donde viven los roadmaps (vault) y la barra lateral que los lista. Se pueden importar archivos, pero todavía no hay mapa.",
+      "expectedOutcome": "Entender la estructura de una app Avalonia con MVVM, los estilos y recursos, y cómo separar servicios (acceso a archivos) de la interfaz.",
+      "keyConcepts": "XAML y controles de Avalonia\nMVVM: View, ViewModel, enlaces (bindings)\nObservableProperty y RelayCommand del toolkit\nEstilos y ResourceDictionary\nStorageProvider (selector de archivos)\nInyección de dependencias sencilla",
+      "decisions": "Tema propio sobre Fluent: paleta neutra, mucho espacio y bordes finos, definidos como recursos. Motivo: Es lo que da el aspecto tipo Notion u Obsidian, y tenerlo centralizado facilita el tema oscuro después. Alternativas: Fluent sin tocar: funcional, pero con aspecto genérico; Un tema de terceros: rápido, pero menos control.\nVault por defecto en la carpeta de datos de aplicación del usuario (AppData\\Roadmaps). Motivo: Es el sitio estándar en Windows y no ensucia Documentos. Alternativas: Una carpeta elegida al primer arranque: queda para los ajustes de la fase final.",
+      "constrains": "Los ViewModels no usan tipos de Avalonia que dependan de la vista (ventanas, controles)\nEl acceso a disco pasa siempre por el repositorio de Core\nSolo tema claro en esta fase",
+      "risks": "Perder tiempo afinando el diseño: deja la paleta y la tipografía decididas en p1-t2 y no vuelvas a ellas hasta la fase de pulido",
+      "notes": "",
+      "status": "",
+      "tasks": [
+        {
+          "id": "p1-t1",
+          "title": "chore: proyecto Avalonia MVVM",
+          "description": "Tener la aplicación de escritorio arrancando dentro de la solución",
+          "accepatanceCriteria": "dotnet run abre una ventana vacía\nLa CI sigue en verde",
+          "dependsOn": "p0-t6",
+          "resources": "Avalonia: primeros pasos: https://docs.avaloniaui.net/docs/get-started/\nCommunityToolkit.Mvvm: https://learn.microsoft.com/dotnet/communitytoolkit/mvvm/",
+          "notes": "",
+          "status": "todo",
+          "type": "chore"
+        },
+        {
+          "id": "p1-t2",
+          "title": "feat: tema base minimalista",
+          "description": "Fijar el aspecto de la app una vez y no repetir estilos en cada pantalla",
+          "accepatanceCriteria": "Ningún color ni tamaño de letra escrito a mano en las vistas: todo sale de recursos",
+          "dependsOn": "p1-t1",
+          "resources": "Avalonia: estilos: https://docs.avaloniaui.net/docs/basics/user-interface/styling/",
+          "notes": "",
+          "status": "todo",
+          "type": "feat"
+        },
+        {
+          "id": "p1-t3",
+          "title": "feat: repositorio de roadmaps sobre la carpeta vault",
+          "description": "Un único punto de acceso a disco que la interfaz usa sin conocer rutas ni formatos",
+          "accepatanceCriteria": "Un archivo corrupto en el vault no impide listar los demás\nImportar dos veces el mismo id no sobrescribe el primero",
+          "dependsOn": "p1-t2",
+          "resources": "",
+          "notes": "",
+          "status": "todo",
+          "type": "feat"
+        },
+        {
+          "id": "p1-t4",
+          "title": "feat: guardado atómico de roadmaps",
+          "description": "Si la app se cierra a mitad de un guardado, el archivo no debe quedar corrupto",
+          "accepatanceCriteria": "Nunca queda un archivo a medio escribir con el nombre final",
+          "dependsOn": "p1-t3",
+          "resources": "",
+          "notes": "",
+          "status": "todo",
+          "type": "feat"
+        },
+        {
+          "id": "p1-t5",
+          "title": "feat: disposición principal con barra lateral de roadmaps",
+          "description": "Es la pantalla sobre la que se monta todo lo demás",
+          "accepatanceCriteria": "Al arrancar se listan los roadmaps del vault\nSeleccionar uno muestra su título en la zona principal",
+          "dependsOn": "p1-t4",
+          "resources": "Avalonia: data templates: https://docs.avaloniaui.net/docs/concepts/templates/data-templates",
+          "notes": "",
+          "status": "todo",
+          "type": "feat"
+        },
+        {
+          "id": "p1-t6",
+          "title": "feat: importar con el selector de archivos",
+          "description": "Es la forma principal de meter en la app los roadmaps que genero",
+          "accepatanceCriteria": "Importar un válido lo añade y lo selecciona\nImportar un inválido muestra los errores y no copia nada",
+          "dependsOn": "p1-t5",
+          "resources": "Avalonia: Storage Provider: https://docs.avaloniaui.net/docs/concepts/services/storage-provider/",
+          "notes": "",
+          "status": "todo",
+          "type": "feat"
+        },
+        {
+          "id": "p1-t7",
+          "title": "feat: importar arrastrando archivos a la ventana",
+          "description": "Es más rápido que el diálogo cuando acabas de descargar un roadmap",
+          "accepatanceCriteria": "Soltar varios JSON los importa todos y resume cuáles fallaron",
+          "dependsOn": "p1-t6",
+          "resources": "Avalonia: drag and drop: https://docs.avaloniaui.net/docs/concepts/input/drag-and-drop",
+          "notes": "",
+          "status": "todo",
+          "type": "feat"
+        }
+      ]
+    },
+    {
+      "id": "p2",
+      "title": "El mapa",
+      "description": "Dibujar el roadmap como una línea con un punto por tarea y tramos de color por fase, con zoom, desplazamiento y una cámara que se mueve con suavidad hasta la siguiente tarea.",
+      "expectedOutcome": "Saber hacer un control propio en Avalonia con dibujo a mano, transformaciones de cámara, detección de clics y animaciones; es casi lo mismo que hacer un juego 2D.",
+      "keyConcepts": "Controles personalizados y Render(DrawingContext)\nStyledProperty y AffectsRender\nTransformaciones: traslación y escala, coordenadas de mundo y de pantalla\nHit testing\nInterpolación y funciones de easing",
+      "decisions": "Las posiciones de los puntos se calculan en Core (LayoutEngine) y el control solo dibuja. Motivo: El layout se puede testear sin interfaz y, cuando haya ramificaciones, solo cambia el motor de layout. Alternativas: Calcular posiciones dentro del control: más rápido de escribir, imposible de testear.\nCámara propia (desplazamiento + zoom) dentro del control, sin ScrollViewer. Motivo: Da control total sobre el zoom hacia el cursor y las animaciones de cámara. Alternativas: ScrollViewer con LayoutTransform: menos código, pero el zoom y la animación quedan peor.",
+      "constrains": "El control MapView no conoce los ViewModels: recibe el layout y el estado por propiedades\nSi el roadmap no es lineal no se dibuja, se muestra un aviso",
+      "risks": "Confundir coordenadas de pantalla y de mundo: escribe dos funciones de conversión al principio y úsalas siempre",
+      "notes": "",
+      "status": "",
+      "tasks": [
+        {
+          "id": "p2-t1",
+          "title": "feat: motor de layout lineal en Core",
+          "description": "Separar el cálculo de posiciones del dibujo",
+          "accepatanceCriteria": "Las tareas quedan en el orden de TaskGraph\nLos tramos de fase cubren exactamente sus puntos",
+          "dependsOn": "p1-t7",
+          "resources": "",
+          "notes": "",
+          "status": "todo",
+          "type": "feat"
+        },
+        {
+          "id": "p2-t2",
+          "title": "feat: control MapView que dibuja la línea y los puntos",
+          "description": "Es la vista principal de la app",
+          "accepatanceCriteria": "El roadmap de ejemplo se ve como en el boceto",
+          "dependsOn": "p2-t1",
+          "resources": "Avalonia: controles personalizados con dibujo propio: https://docs.avaloniaui.net/docs/guides/custom-controls/draw-with-a-property",
+          "notes": "",
+          "status": "todo",
+          "type": "feat"
+        },
+        {
+          "id": "p2-t3",
+          "title": "feat: etiquetas de fase y versión en el mapa",
+          "description": "Saber de un vistazo qué tramo es cada fase",
+          "accepatanceCriteria": "Las etiquetas son legibles con cualquier zoom",
+          "dependsOn": "p2-t2",
+          "resources": "",
+          "notes": "",
+          "status": "todo",
+          "type": "feat"
+        },
+        {
+          "id": "p2-t4",
+          "title": "feat: cámara con zoom y desplazamiento",
+          "description": "Con muchas tareas la línea no cabe en pantalla",
+          "accepatanceCriteria": "El punto bajo el cursor no se mueve al hacer zoom\nEl zoom no pasa de sus límites",
+          "dependsOn": "p2-t3",
+          "resources": "",
+          "notes": "",
+          "status": "todo",
+          "type": "feat"
+        },
+        {
+          "id": "p2-t5",
+          "title": "feat: seleccionar una tarea con clic",
+          "description": "Es la forma de llegar al detalle de una tarea",
+          "accepatanceCriteria": "Clic en un punto lo selecciona; arrastrar no selecciona nada",
+          "dependsOn": "p2-t4",
+          "resources": "",
+          "notes": "",
+          "status": "todo",
+          "type": "feat"
+        },
+        {
+          "id": "p2-t6",
+          "title": "feat: cámara inicial en la siguiente tarea",
+          "description": "Al abrir un roadmap lo que importa es por dónde vas",
+          "accepatanceCriteria": "Abrir un roadmap a medias muestra centrada la primera tarea no terminada",
+          "dependsOn": "p2-t5",
+          "resources": "",
+          "notes": "",
+          "status": "todo",
+          "type": "feat"
+        },
+        {
+          "id": "p2-t7",
+          "title": "feat: animación suave de la cámara",
+          "description": "Que la cámara salte de golpe desorienta; un movimiento corto deja ver de dónde vienes",
+          "accepatanceCriteria": "El movimiento dura unos 300 ms y termina exactamente en el destino\nArrastrar durante la animación la cancela sin saltos",
+          "dependsOn": "p2-t6",
+          "resources": "Funciones de easing: https://easings.net/",
+          "notes": "",
+          "status": "todo",
+          "type": "feat"
+        },
+        {
+          "id": "p2-t8",
+          "title": "feat: aviso cuando el roadmap no es lineal",
+          "description": "El modelo admite ramificaciones que el mapa aún no sabe dibujar",
+          "accepatanceCriteria": "Un roadmap ramificado muestra el aviso y la app sigue funcionando",
+          "dependsOn": "p2-t7",
+          "resources": "",
+          "notes": "",
+          "status": "todo",
+          "type": "feat"
+        }
+      ]
+    },
+    {
+      "id": "p3",
+      "title": "Detalle y progreso",
+      "description": "Mostrar debajo del mapa el detalle de la tarea seleccionada o el resumen de la fase, marcar el estado de las tareas y convertir la barra lateral en el índice de fases con su porcentaje.",
+      "expectedOutcome": "Pantallas compuestas de varios ViewModels, navegación dentro de la app y persistencia de cambios.",
+      "keyConcepts": "ViewModels anidados\nDataTemplates por tipo de ViewModel\nComandos con parámetros\nAbrir enlaces con el Launcher del sistema",
+      "decisions": "La zona inferior muestra una sola cosa: el detalle de la tarea seleccionada o el resumen de la fase seleccionada. Motivo: Mantiene la pantalla limpia y aprovecha el espacio libre bajo la línea. Alternativas: Panel lateral derecho: deja mucho espacio vacío arriba y abajo del mapa.\nCada cambio de estado se guarda al momento. Motivo: No hay botón de guardar que olvidar. Alternativas: Guardar al cerrar: se pierde trabajo si la app falla.",
+      "constrains": "Toda escritura a disco pasa por el repositorio con guardado atómico\nEn esta fase solo se edita el estado; el resto de campos son de solo lectura",
+      "risks": "El panel de detalle crece mucho con tantos campos: agrúpalos y muestra plegadas las secciones menos usadas",
+      "notes": "",
+      "status": "",
+      "tasks": [
+        {
+          "id": "p3-t1",
+          "title": "feat: panel de detalle de tarea bajo el mapa",
+          "description": "Leer qué hay que hacer en cada PR sin salir de la app",
+          "accepatanceCriteria": "Cambiar la selección en el mapa actualiza el panel\nLas secciones vacías no se muestran",
+          "dependsOn": "p2-t8",
+          "resources": "",
+          "notes": "",
+          "status": "todo",
+          "type": "feat"
+        },
+        {
+          "id": "p3-t2",
+          "title": "feat: pistas ocultas tipo spoiler",
+          "description": "Que las pistas estén a mano sin destripar la solución",
+          "accepatanceCriteria": "Las pistas no se ven hasta pulsar el botón",
+          "dependsOn": "p3-t1",
+          "resources": "",
+          "notes": "",
+          "status": "todo",
+          "type": "feat"
+        },
+        {
+          "id": "p3-t3",
+          "title": "feat: abrir recursos en el navegador",
+          "description": "Los recursos son enlaces: tienen que poder abrirse",
+          "accepatanceCriteria": "Clic en un recurso abre el navegador en esa URL",
+          "dependsOn": "p3-t2",
+          "resources": "Avalonia: Launcher: https://docs.avaloniaui.net/docs/concepts/services/launcher",
+          "notes": "",
+          "status": "todo",
+          "type": "feat"
+        },
+        {
+          "id": "p3-t4",
+          "title": "feat: cambiar el estado de una tarea y guardarlo",
+          "description": "Marcar progreso es la función principal de la app",
+          "accepatanceCriteria": "Marcar como hecha y reiniciar la app conserva el estado",
+          "dependsOn": "p3-t3",
+          "resources": "",
+          "notes": "",
+          "status": "todo",
+          "type": "feat"
+        },
+        {
+          "id": "p3-t5",
+          "title": "feat: barra lateral de dos niveles con fases y porcentaje",
+          "description": "Ver el progreso por fase sin ocupar espacio del mapa",
+          "accepatanceCriteria": "Los porcentajes de fase cambian al marcar tareas\nVolver muestra la lista de roadmaps con su porcentaje actualizado",
+          "dependsOn": "p3-t4",
+          "resources": "",
+          "notes": "",
+          "status": "todo",
+          "type": "feat"
+        },
+        {
+          "id": "p3-t6",
+          "title": "feat: resumen de fase al seleccionar una fase",
+          "description": "La información de la fase (entregable, decisiones, restricciones) necesita su sitio",
+          "accepatanceCriteria": "Seleccionar una fase muestra su resumen; seleccionar después una tarea vuelve al detalle de tarea",
+          "dependsOn": "p3-t5",
+          "resources": "",
+          "notes": "",
+          "status": "todo",
+          "type": "feat"
+        }
+      ]
+    },
+    {
+      "id": "p4",
+      "title": "Edición",
+      "description": "Permitir escribir notas, crear, editar, borrar y reordenar tareas desde la app, con deshacer y rehacer para todo.",
+      "expectedOutcome": "Dominar el patrón Command con historial, operaciones sobre grafos y arrastrar con retroalimentación visual.",
+      "keyConcepts": "Patrón Command\nPilas de deshacer y rehacer\nOperaciones sobre listas enlazadas y grafos\nDebounce\nArrastrar en un control propio",
+      "decisions": "Todas las ediciones son comandos (Execute y Undo) que pasan por un EditHistory en Core. Motivo: Deshacer y rehacer salen gratis para cualquier edición, y la lógica es testeable sin interfaz. Alternativas: Guardar copias completas del roadmap en cada cambio: más simple, pero gasta más memoria y mezcla todo.\nLas operaciones de grafo (insertar, borrar, mover) reescriben las dependencias para mantener la cadena. Motivo: El usuario piensa en posiciones de la línea, no en aristas. Alternativas: Un campo de orden aparte: duplicaría la información de dependsOn.",
+      "constrains": "Ninguna edición modifica el modelo sin pasar por un comando\nDespués de cada comando el roadmap sigue pasando la validación",
+      "risks": "Reordenar arrastrando es la tarea más delicada: deja la lógica de mover en Core bien testeada antes de tocar el arrastre",
+      "notes": "",
+      "status": "",
+      "tasks": [
+        {
+          "id": "p4-t1",
+          "title": "refactor: comandos de edición e historial en Core",
+          "description": "Preparar la base para todas las ediciones",
+          "accepatanceCriteria": "El cambio de estado funciona igual que antes, ahora con comandos",
+          "dependsOn": "p3-t6",
+          "resources": "Refactoring Guru: patrón Command: https://refactoring.guru/es/design-patterns/command",
+          "notes": "",
+          "status": "todo",
+          "type": "refactor"
+        },
+        {
+          "id": "p4-t2",
+          "title": "feat: deshacer y rehacer con el teclado",
+          "description": "Hacer cambios sin miedo",
+          "accepatanceCriteria": "Marcar una tarea y pulsar Ctrl+Z la devuelve a su estado anterior también en disco",
+          "dependsOn": "p4-t1",
+          "resources": "",
+          "notes": "",
+          "status": "todo",
+          "type": "feat"
+        },
+        {
+          "id": "p4-t3",
+          "title": "feat: notas por tarea con autoguardado",
+          "description": "Apuntar decisiones, dudas o enlaces mientras trabajas en un PR",
+          "accepatanceCriteria": "Escribir, esperar y reiniciar la app conserva la nota\nCtrl+Z deshace la sesión de edición completa",
+          "dependsOn": "p4-t2",
+          "resources": "",
+          "notes": "",
+          "status": "todo",
+          "type": "feat"
+        },
+        {
+          "id": "p4-t4",
+          "title": "feat: crear una tarea después de la seleccionada",
+          "description": "Los roadmaps cambian según avanzas",
+          "accepatanceCriteria": "La tarea aparece en la línea justo después de la seleccionada\nEl roadmap sigue siendo válido y lineal",
+          "dependsOn": "p4-t3",
+          "resources": "",
+          "notes": "",
+          "status": "todo",
+          "type": "feat"
+        },
+        {
+          "id": "p4-t5",
+          "title": "feat: editar los campos de una tarea",
+          "description": "Ajustar tareas generadas o completar las creadas a mano",
+          "accepatanceCriteria": "Editar, guardar y deshacer devuelve la tarea a su versión anterior",
+          "dependsOn": "p4-t4",
+          "resources": "",
+          "notes": "",
+          "status": "todo",
+          "type": "feat"
+        },
+        {
+          "id": "p4-t6",
+          "title": "feat: borrar una tarea",
+          "description": "Quitar tareas que ya no tienen sentido",
+          "accepatanceCriteria": "Borrar una tarea en medio deja la línea conectada\nDeshacer la restaura en su sitio",
+          "dependsOn": "p4-t5",
+          "resources": "",
+          "notes": "",
+          "status": "todo",
+          "type": "feat"
+        },
+        {
+          "id": "p4-t7",
+          "title": "feat: reordenar tareas arrastrando un punto",
+          "description": "Cambiar el orden es tan habitual como crear tareas",
+          "accepatanceCriteria": "Arrastrar una tarea a otra posición la recoloca y lo guarda\nMoverla a otra fase cambia su color y los porcentajes\nDeshacer la devuelve a su sitio y a su fase",
+          "dependsOn": "p4-t6",
+          "resources": "",
+          "notes": "",
+          "status": "todo",
+          "type": "feat"
+        }
+      ]
+    },
+    {
+      "id": "p5",
+      "title": "Pulido",
+      "description": "Atajos de teclado, tema oscuro, recarga ante cambios externos, ajustes y un ejecutable publicado.",
+      "expectedOutcome": "Cerrar un proyecto de verdad: detalles de uso, empaquetado y documentación.",
+      "keyConcepts": "Temas y ThemeVariant en Avalonia\nFileSystemWatcher\ndotnet publish (single-file, self-contained)\nReleases con GitHub Actions",
+      "decisions": "El tema sigue al del sistema por defecto, con opción de forzar claro u oscuro. Motivo: Es lo que se espera de una app moderna. Alternativas: Solo un interruptor manual.\nPublicar como ejecutable único autocontenido para Windows. Motivo: No hace falta instalar .NET para usarla. Alternativas: Dependiente del runtime: ejecutable más pequeño, pero requiere .NET instalado.",
+      "constrains": "Nada de funcionalidades nuevas: solo pulir lo existente",
+      "risks": "Convertir el pulido en una lista infinita: solo entran las tareas de esta fase; lo demás va a una lista de ideas",
+      "notes": "",
+      "status": "",
+      "tasks": [
+        {
+          "id": "p5-t1",
+          "title": "feat: atajos de teclado",
+          "description": "Moverse y marcar tareas sin el ratón",
+          "accepatanceCriteria": "Se puede recorrer el roadmap y marcar tareas solo con el teclado",
+          "dependsOn": "p4-t7",
+          "resources": "",
+          "notes": "",
+          "status": "todo",
+          "type": "feat"
+        },
+        {
+          "id": "p5-t2",
+          "title": "feat: tema oscuro",
+          "description": "Usar la app de noche sin que deslumbre",
+          "accepatanceCriteria": "Cambiar el tema del sistema cambia la app en vivo\nNingún texto queda ilegible en ninguno de los dos temas",
+          "dependsOn": "p5-t1",
+          "resources": "Avalonia: theme variants: https://docs.avaloniaui.net/docs/guides/styles-and-resources/how-to-use-theme-variants",
+          "notes": "",
+          "status": "todo",
+          "type": "feat"
+        },
+        {
+          "id": "p5-t3",
+          "title": "feat: recargar cuando un archivo cambia fuera de la app",
+          "description": "Si copias o editas un JSON directamente en el vault, la app debe enterarse",
+          "accepatanceCriteria": "Copiar un JSON al vault con el explorador lo hace aparecer en la lista",
+          "dependsOn": "p5-t2",
+          "resources": "",
+          "notes": "",
+          "status": "todo",
+          "type": "feat"
+        },
+        {
+          "id": "p5-t4",
+          "title": "feat: ajustes con la carpeta del vault",
+          "description": "Poder guardar los roadmaps en una carpeta sincronizada o versionada con git",
+          "accepatanceCriteria": "Cambiar la carpeta muestra los roadmaps de la nueva y se recuerda al reiniciar",
+          "dependsOn": "p5-t3",
+          "resources": "",
+          "notes": "",
+          "status": "todo",
+          "type": "feat"
+        },
+        {
+          "id": "p5-t5",
+          "title": "chore: publicar ejecutable y release automática",
+          "description": "Tener la app instalada como cualquier otra, sin abrir el proyecto",
+          "accepatanceCriteria": "Crear la etiqueta v1.0.0 genera una release con el .exe que arranca en un equipo sin .NET",
+          "dependsOn": "p5-t4",
+          "resources": "Publicación en un único archivo: https://learn.microsoft.com/dotnet/core/deploying/single-file/overview",
+          "notes": "",
+          "status": "todo",
+          "type": "chore"
+        },
+        {
+          "id": "p5-t6",
+          "title": "docs: README con capturas y guía de uso",
+          "description": "Que el repo se entienda de un vistazo y quede bien en tu GitHub",
+          "accepatanceCriteria": "Alguien que no conoce el proyecto puede descargarlo e importar un roadmap solo con el README",
+          "dependsOn": "p5-t5",
+          "resources": "",
+          "notes": "",
+          "status": "todo",
+          "type": "docs"
+        }
+      ]
+    }
+  ]
+}
